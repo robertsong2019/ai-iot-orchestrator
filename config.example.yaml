@@ -1,0 +1,219 @@
+# AI-IoT Orchestrator 配置文件示例
+# AI-IoT Orchestrator Configuration Example
+
+# 系统配置
+system:
+  name: "My Smart Home"
+  location: "Living Room"
+  timezone: "Asia/Shanghai"
+  log_level: "INFO"
+
+# AI配置
+ai:
+  # LLM提供商配置
+  llm_provider: "openai"  # openai, anthropic, deepseek, local
+  api_key: "${OPENAI_API_KEY}"  # 从环境变量读取
+  model: "gpt-4-turbo-preview"
+  temperature: 0.7
+  max_tokens: 2000
+
+  # 向量数据库配置（用于记忆和检索）
+  vector_db:
+    type: "qdrant"  # qdrant, chroma, pinecone
+    host: "localhost"
+    port: 6333
+    collection: "ai-iot-memory"
+
+# MQTT配置（用于IoT设备通信）
+mqtt:
+  broker: "localhost"
+  port: 1883
+  username: "${MQTT_USERNAME}"
+  password: "${MQTT_PASSWORD}"
+  keepalive: 60
+
+# Agent配置
+agents:
+  # 环境Agent
+  environment:
+    enabled: true
+    agent_id: "env_agent_001"
+    name: "Environment Agent"
+    config:
+      data_window: 60
+      preferences:
+        temperature:
+          daytime:
+            min: 22
+            max: 26
+          nighttime:
+            min: 18
+            max: 22
+          away:
+            min: 16
+            max: 30
+        humidity:
+          min: 40
+          max: 60
+        lighting:
+          daytime:
+            min: 300
+            max: 500
+          nighttime:
+            min: 0
+            max: 100
+
+  # 设备Agent
+  device:
+    enabled: true
+    agent_id: "device_agent_001"
+    name: "Device Agent"
+    config:
+      auto_discovery: true
+      scan_interval: 300  # 秒
+
+  # 能源Agent
+  energy:
+    enabled: true
+    agent_id: "energy_agent_001"
+    name: "Energy Agent"
+    config:
+      optimize_cost: true
+      peak_hours: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19]  # 高峰时段
+
+  # 安全Agent
+  security:
+    enabled: true
+    agent_id: "security_agent_001"
+    name: "Security Agent"
+    config:
+      alert_channels: ["email", "telegram"]
+      auto_lock_after: 3600  # 离家1小时后自动锁门
+
+# 设备配置
+devices:
+  # 自动发现的设备会动态添加
+  # 这里可以手动配置特定设备
+
+  # 示例：MQTT灯光设备
+  - type: "mqtt_light"
+    device_id: "light_living_room"
+    name: "Living Room Light"
+    mqtt_broker: "${MQTT_BROKER:localhost}"
+    mqtt_port: 1883
+    topic_prefix: "home/living_room/light"
+
+  # 示例：MQTT温控器
+  - type: "mqtt_thermostat"
+    device_id: "thermostat_living_room"
+    name: "Living Room Thermostat"
+    mqtt_broker: "${MQTT_BROKER:localhost}"
+    mqtt_port: 1883
+    topic_prefix: "home/living_room/thermostat"
+
+  # 示例：MQTT传感器
+  - type: "mqtt_sensor"
+    device_id: "sensor_temperature"
+    name: "Temperature Sensor"
+    mqtt_broker: "${MQTT_BROKER:localhost}"
+    mqtt_port: 1883
+    topic_prefix: "home/sensors/temperature"
+
+# 语音接口配置
+voice:
+  enabled: true
+  provider: "elevenlabs"  # elevenlabs, azure, google
+  api_key: "${ELEVENLABS_API_KEY}"
+  voice_id: "default"
+  language: "zh-CN"
+
+# Web UI配置
+web:
+  enabled: true
+  host: "0.0.0.0"
+  port: 8080
+  auth:
+    enabled: true
+    username: "admin"
+    password: "${WEB_PASSWORD:admin123}"
+
+# 数据库配置
+database:
+  type: "postgresql"  # postgresql, sqlite
+  host: "${DB_HOST:localhost}"
+  port: 5432
+  database: "ai_iot_orchestrator"
+  username: "${DB_USER:postgres}"
+  password: "${DB_PASSWORD:postgres}"
+
+  # 时序数据库（用于传感器数据）
+  timeseries:
+    type: "influxdb"
+    host: "${INFLUX_HOST:localhost}"
+    port: 8086
+    database: "iot_sensors"
+
+# 日志配置
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file:
+    enabled: true
+    path: "logs/orchestrator.log"
+    max_size: 10485760  # 10MB
+    backup_count: 5
+
+# 缓存配置
+cache:
+  type: "redis"
+  host: "${REDIS_HOST:localhost}"
+  port: 6379
+  db: 0
+  ttl: 3600  # 1小时
+
+# 安全配置
+security:
+  encryption_key: "${ENCRYPTION_KEY}"
+  ssl:
+    enabled: false
+    cert_path: "/path/to/cert.pem"
+    key_path: "/path/to/key.pem"
+
+# 自动化规则
+automations:
+  # 示例：离家模式
+  - name: "Away Mode"
+    trigger:
+      type: "user_presence"
+      state: "away"
+    actions:
+      - type: "turn_off_lights"
+        location: "all"
+      - type: "set_temperature"
+        target: 24
+      - type: "enable_security"
+
+  # 示例：回家模式
+  - name: "Home Mode"
+    trigger:
+      type: "user_presence"
+      state: "home"
+    actions:
+      - type: "turn_on_lights"
+        location: "living_room"
+      - type: "set_temperature"
+        target: 24
+      - type: "play_music"
+        playlist: "relaxing"
+
+  # 示例：夜间模式
+  - name: "Night Mode"
+    trigger:
+      type: "time"
+      time: "22:00"
+    actions:
+      - type: "dim_lights"
+        brightness: 20
+      - type: "set_temperature"
+        target: 20
+      - type: "enable_do_not_disturb"
